@@ -31,7 +31,7 @@
     "traffic"
   ],
   "schemaVersion": 41,
-  "version": 3,
+  "version": 4,
   "refresh": "15s",
   "time": {
     "from": "now-6h",
@@ -693,7 +693,7 @@
           "id": "joinByField",
           "options": {
             "byField": "peer",
-            "mode": "outerTabular"
+            "mode": "outer"
           }
         },
         {
