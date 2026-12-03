@@ -4833,12 +4833,516 @@
       "type": "timeseries"
     },
     {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Share of committed bundles this node saw in its own mempool before (seen_before) or after (seen_after) the block consensus time. Gaps mean no block data (hl_mempool_inclusion_available = 0, e.g. pruned replica_cmds), not zero coverage. Needs split_client_blocks + replica_cmds.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "max": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 138
+      },
+      "id": 76,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "12.0.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(hl_mempool_inclusion_total{env=~\"$env\", instance=~\"$instance\", outcome=\"seen_before\"}[$__rate_interval])) / sum by (instance) (rate(hl_mempool_inclusion_total{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval])) and on (instance) max by (instance) (hl_mempool_inclusion_available{env=~\"$env\", instance=~\"$instance\"}) == 1",
+          "instant": false,
+          "legendFormat": "{{instance}} seen before block",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(hl_mempool_inclusion_total{env=~\"$env\", instance=~\"$instance\", outcome=\"seen_after\"}[$__rate_interval])) / sum by (instance) (rate(hl_mempool_inclusion_total{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval]))",
+          "instant": false,
+          "legendFormat": "{{instance}} seen after block",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(hl_mempool_inclusion_total{env=~\"$env\", instance=~\"$instance\", outcome=\"not_seen\"}[$__rate_interval])) / sum by (instance) (rate(hl_mempool_inclusion_total{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval]))",
+          "instant": false,
+          "legendFormat": "{{instance}} not seen",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "Mempool Coverage",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Time from first sighting of a bundle in the local mempool to the consensus timestamp of the block that included it. Compares the local clock with the proposer clock; keep NTP accurate.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 138
+      },
+      "id": 77,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "12.0.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.50, sum by (le, instance) (rate(hl_mempool_inclusion_delay_seconds_bucket{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "{{instance}} p50",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.90, sum by (le, instance) (rate(hl_mempool_inclusion_delay_seconds_bucket{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "{{instance}} p90",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(hl_mempool_inclusion_delay_seconds_bucket{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "{{instance}} p99",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.90, sum by (le, instance) (rate(hl_mempool_inclusion_late_seconds_bucket{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "{{instance}} late p90 (seen after block)",
+          "range": true,
+          "refId": "D"
+        }
+      ],
+      "title": "Mempool To Inclusion Delay",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Delay between a block consensus timestamp and when this node started (receive) and finished (applied) applying it, from begin_block_wall_time in node_fast_block_times. Small negative values indicate clock skew.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 146
+      },
+      "id": 78,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "12.0.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.50, sum by (le, instance, state_type) (rate(hl_core_block_receive_lag_seconds_bucket{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "{{instance}} {{state_type}} receive p50",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum by (le, instance, state_type) (rate(hl_core_block_receive_lag_seconds_bucket{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "{{instance}} {{state_type}} receive p99",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum by (le, instance, state_type) (rate(hl_core_block_applied_lag_seconds_bucket{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "{{instance}} {{state_type}} applied p99",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "Block Receive Lag",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Committed bundles by inclusion outcome, mempool txs that expired without inclusion, and whether block data is currently available to the correlator.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          },
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 146
+      },
+      "id": 79,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "12.0.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (instance, outcome) (rate(hl_mempool_inclusion_total{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval]))",
+          "instant": false,
+          "legendFormat": "{{instance}} {{outcome}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(hl_mempool_txs_expired_total{env=~\"$env\", instance=~\"$instance\"}[$__rate_interval]))",
+          "instant": false,
+          "legendFormat": "{{instance}} expired",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (hl_mempool_inclusion_available{env=~\"$env\", instance=~\"$instance\"})",
+          "instant": false,
+          "legendFormat": "{{instance}} block data available",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "Mempool Inclusion Outcomes",
+      "type": "timeseries"
+    },
+    {
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 138
+        "y": 154
       },
       "id": 35,
       "panels": [],
@@ -4908,7 +5412,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 139
+        "y": 155
       },
       "id": 38,
       "options": {
@@ -5007,7 +5511,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 139
+        "y": 155
       },
       "id": 39,
       "options": {
@@ -5106,7 +5610,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 139
+        "y": 155
       },
       "id": 63,
       "options": {
@@ -5217,7 +5721,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 147
+        "y": 163
       },
       "id": 64,
       "options": {
@@ -5316,7 +5820,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 147
+        "y": 163
       },
       "id": 65,
       "options": {
@@ -5415,7 +5919,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 147
+        "y": 163
       },
       "id": 66,
       "options": {
@@ -5514,7 +6018,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 155
+        "y": 171
       },
       "id": 67,
       "options": {
@@ -5625,7 +6129,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 155
+        "y": 171
       },
       "id": 68,
       "options": {
@@ -5707,7 +6211,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 155
+        "y": 171
       },
       "id": 69,
       "options": {
@@ -5809,7 +6313,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 163
+        "y": 179
       },
       "id": 70,
       "options": {
@@ -5932,7 +6436,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 163
+        "y": 179
       },
       "id": 71,
       "options": {
@@ -5987,7 +6491,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 171
+        "y": 187
       },
       "id": 72,
       "panels": [],
@@ -6056,7 +6560,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 172
+        "y": 188
       },
       "id": 41,
       "options": {
@@ -6155,7 +6659,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 172
+        "y": 188
       },
       "id": 73,
       "options": {
@@ -6266,7 +6770,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 180
+        "y": 196
       },
       "id": 74,
       "options": {
@@ -6401,7 +6905,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 180
+        "y": 196
       },
       "id": 75,
       "options": {

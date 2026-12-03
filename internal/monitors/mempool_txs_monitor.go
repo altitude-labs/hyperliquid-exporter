@@ -69,6 +69,7 @@ var mempoolTxOrderTIFAllowlist = map[string]bool{
 type mempoolTxOuterRecord [2]json.RawMessage
 
 type mempoolTxPayload struct {
+	TxHash        string                  `json:"tx_hash"`
 	SignedActions []mempoolTxSignedAction `json:"signed_actions"`
 }
 
@@ -103,6 +104,7 @@ type mempoolTxOrderLabel struct {
 }
 
 type mempoolTxParsedLine struct {
+	txHash          string
 	timestamp       time.Time
 	signedActions   int
 	operations      int
@@ -245,6 +247,7 @@ func parseMempoolTxsLine(line []byte) (mempoolTxParsedLine, bool) {
 	}
 
 	stats := mempoolTxParsedLine{
+		txHash:          payload.TxHash,
 		timestamp:       ts,
 		signedActions:   len(payload.SignedActions),
 		actionCounts:    make(map[string]int),
@@ -288,6 +291,10 @@ func publishMempoolTxsLine(stats mempoolTxParsedLine) {
 	}
 	for label, count := range stats.orderCounts {
 		metrics.HLMempoolTxsOrderOperationsTotal.WithLabelValues(label.side, label.tif).Add(float64(count))
+	}
+
+	if stats.txHash != "" && !stats.timestamp.IsZero() {
+		mempoolInclusion.observeMempoolTx(stats.txHash, stats.timestamp)
 	}
 
 	if !stats.timestamp.IsZero() {

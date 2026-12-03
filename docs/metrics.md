@@ -1,6 +1,6 @@
 # Hyperliquid Exporter Metrics Reference
 
-> **Legend - `_total` on Gauge-typed metrics:** Gauge-typed metrics whose names end in `_total` are cumulative-since-source-restart snapshots (or current counts), NOT Prometheus counters: they reset to 0 when the source process (hl-node/hl-visor) or the exporter restarts, and some are point-in-time counts that can DECREASE. Do not apply `rate()`/`increase()` to them; use the raw value, or `delta()`/`changes()` with awareness of resets. True counters (correctly consumed with `rate()`) include `hl_p2p_tcp_bytes_total`, `hl_info_endpoint_failures_total`, `hl_node_parent_peer_switches_total`, the `hl_p2p_gossip_*_total` event counters, `hl_node_public_ip_changes_total`, `hl_mempool_events_total`, and the `hl_mempool_txs_*_total` counters.
+> **Legend - `_total` on Gauge-typed metrics:** Gauge-typed metrics whose names end in `_total` are cumulative-since-source-restart snapshots (or current counts), NOT Prometheus counters: they reset to 0 when the source process (hl-node/hl-visor) or the exporter restarts, and some are point-in-time counts that can DECREASE. Do not apply `rate()`/`increase()` to them; use the raw value, or `delta()`/`changes()` with awareness of resets. True counters (correctly consumed with `rate()`) include `hl_p2p_tcp_bytes_total`, `hl_info_endpoint_failures_total`, `hl_node_parent_peer_switches_total`, the `hl_p2p_gossip_*_total` event counters, `hl_node_public_ip_changes_total`, `hl_mempool_events_total`, the `hl_mempool_txs_*_total` counters, and `hl_mempool_inclusion_total`.
 
 ## HyperCore Metrics
 
@@ -10,6 +10,9 @@
 | `hl_core_blocks_processed_total` | Counter | - | Total blocks processed | `--replica-metrics` |
 | `hl_core_block_time_milliseconds` | Histogram | `state_type` | Time between blocks in milliseconds. `state_type` (`fast`/`slow`) is present only in dual-state mode; on the legacy single `block_times` path the metric is emitted without it. | - |
 | `hl_core_latest_block_time` | Gauge | - | Unix timestamp of latest block | - |
+| `hl_core_block_receive_lag_seconds` | Histogram | `state_type` | Delay between a block's consensus timestamp and the wall-clock time this node began applying it (`begin_block_wall_time − block_time`). Covers network propagation plus local queueing. Depends on NTP: small negative values mean clock skew. | hl-node writing `begin_block_wall_time` in `node_{fast,slow}_block_times` |
+| `hl_core_block_applied_lag_seconds` | Histogram | `state_type` | Delay between a block's consensus timestamp and the end of its local application (`begin_block_wall_time + apply_duration − block_time`). | same as above |
+| `hl_core_block_receive_lag_latest_seconds` | Gauge | `state_type` | Receive lag of the latest block processed. | same as above |
 | `hl_core_last_processed_round` | Gauge | - | Last processed consensus round | `--replica-metrics` |
 | `hl_core_last_processed_time` | Gauge | - | Unix timestamp of last processed block | `--replica-metrics` |
 | `hl_core_operations_per_block` | Histogram | - | Distribution of operations per block | `--replica-metrics` |
@@ -449,6 +452,24 @@ These auto-detect `$NODE_HOME/data/mempool_txs/hourly/`, which appears when `spl
 | `hl_mempool_txs_latest_time` | Gauge | - | Unix timestamp from the latest split-client mempool transaction record processed. | Node with `data/mempool_txs/hourly/` |
 | `hl_mempool_txs_sample_age_seconds` | Gauge | - | Wall-clock age of the latest split-client mempool transaction record processed. | Node with `data/mempool_txs/hourly/` |
 
+## Mempool Inclusion
+
+Correlates the split-client mempool stream (`data/mempool_txs`) with committed blocks (`data/replica_cmds`). The mempool `tx_hash` is the hash of a signed action bundle in `abci_block.signed_action_bundles`, so each committed bundle is matched to the time this node first saw it. Requires both sources on the same node (`split_client_blocks: true` and any `--replica-cmds-style`); no exporter flag. Hashes are never exported as labels.
+
+| Metric | Type | Labels | Description | Requirements |
+|--------|------|--------|-------------|--------------|
+| `hl_mempool_inclusion_total` | Counter | `outcome` | Committed bundles by outcome: `seen_before` (seen in the local mempool at or before the block's consensus time), `seen_after` (seen only after it), `not_seen` (never seen within 30 s of reading the block). Coverage = `rate(...{outcome="seen_before"}) / rate(...)`. | mempool_txs + replica_cmds |
+| `hl_mempool_inclusion_delay_seconds` | Histogram | - | Time from first sighting in the local mempool to the consensus timestamp of the including block (`seen_before` only). | mempool_txs + replica_cmds |
+| `hl_mempool_inclusion_late_seconds` | Histogram | - | How long after the block's consensus timestamp the bundle first reached the local mempool (`seen_after` only): late gossip or clock skew. | mempool_txs + replica_cmds |
+| `hl_mempool_txs_expired_total` | Counter | - | Mempool txs never included within 2 min. Only counted while block data was read continuously over the tx's whole lifetime. | mempool_txs + replica_cmds |
+| `hl_mempool_inclusion_available` | Gauge | - | 1 when a block was read from `replica_cmds` in the last 30 s, else 0. Use it to tell "no data" (e.g. pruned `replica_cmds`) apart from a real coverage drop. | mempool_txs + replica_cmds |
+| `hl_mempool_inclusion_tracked` | Gauge | `state` | Entries held in memory: `mempool` (seen, not yet included), `block` (included, waiting for the mempool record). | mempool_txs + replica_cmds |
+
+Notes:
+- Delays compare the node's local clock (mempool record timestamp) with the proposer's block timestamp; keep NTP accurate.
+- Blocks in the first 30 s after the exporter starts are ignored, since their bundles may have reached the mempool before tailing began.
+- The `replica_cmds` file is followed through an open handle, so a prune that deletes the active file does not interrupt reading. Prune scripts should still keep the active file (e.g. `find replica_cmds -type f -mmin +30 -delete` instead of `rm -rf replica_cmds/*`).
+
 ## Validator (validator-only, --extended-metrics)
 
 Adds per-step latency breakdowns from the two validator-only sub-step subsystems.
@@ -536,6 +557,8 @@ These four are emitted via the OTLP/observable-instrument path (not the client_g
 - `component`: mempool capacity bucket - committed_tx_hashes / uncommitted_txs / blocks / rpc_requests
 - `side`: split-client mempool order side (`buy`, `sell`, `unknown`)
 - `tif`: split-client mempool order time-in-force (`Alo`, `Ioc`, `Gtc`, `FrontendMarket`, `unknown`, `other`)
+- `outcome`: mempool inclusion outcome (`seen_before`, `seen_after`, `not_seen`)
+- `state` (on `hl_mempool_inclusion_tracked`): `mempool` / `block`
 
 ## Metric Requirements
 

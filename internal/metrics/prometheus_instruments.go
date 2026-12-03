@@ -743,6 +743,65 @@ var (
 	})
 )
 
+// Block lag — from begin_block_wall_time and apply_duration in
+// data/node_{fast,slow}_block_times. Measures how far behind the consensus
+// block timestamp this node starts and finishes applying each block.
+var (
+	HLCoreBlockReceiveLagSeconds = promauto.NewHistogramVec(prometheus.HistogramOpts{
+		Name:    "hl_core_block_receive_lag_seconds",
+		Help:    "Delay between a block's consensus timestamp and the wall-clock time this node began applying it (begin_block_wall_time - block_time). Includes network propagation and local queueing; sensitive to NTP skew.",
+		Buckets: blockLagBuckets,
+	}, []string{"state_type"})
+	HLCoreBlockAppliedLagSeconds = promauto.NewHistogramVec(prometheus.HistogramOpts{
+		Name:    "hl_core_block_applied_lag_seconds",
+		Help:    "Delay between a block's consensus timestamp and the wall-clock time this node finished applying it (begin_block_wall_time + apply_duration - block_time).",
+		Buckets: blockLagBuckets,
+	}, []string{"state_type"})
+	HLCoreBlockReceiveLagLatestSeconds = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "hl_core_block_receive_lag_latest_seconds",
+		Help: "Receive lag (begin_block_wall_time - block_time) of the latest block processed, in seconds.",
+	}, []string{"state_type"})
+)
+
+// blockLagBuckets covers sub-block-time propagation (~70ms blocks) up to
+// a node falling minutes behind.
+var blockLagBuckets = []float64{0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.25, 0.3, 0.5, 0.75, 1, 2, 5, 10, 30, 60, 300}
+
+// Mempool inclusion — correlates split-client mempool transactions
+// (data/mempool_txs) with the signed action bundles of committed blocks
+// (data/replica_cmds) by tx hash. Hashes are never exported as labels.
+var (
+	HLMempoolInclusionTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "hl_mempool_inclusion_total",
+		Help: "Bundles included in committed blocks, by whether this node saw them in its mempool first. outcome: seen_before (mempool timestamp <= block time), seen_after (mempool timestamp > block time), not_seen (never seen within the grace window). Coverage = seen_before / sum.",
+	}, []string{"outcome"})
+	HLMempoolInclusionDelaySeconds = promauto.NewHistogram(prometheus.HistogramOpts{
+		Name:    "hl_mempool_inclusion_delay_seconds",
+		Help:    "Delay between first seeing a bundle in the local mempool and the consensus timestamp of the block that included it (outcome=seen_before only).",
+		Buckets: mempoolInclusionDelayBuckets,
+	})
+	HLMempoolInclusionLateSeconds = promauto.NewHistogram(prometheus.HistogramOpts{
+		Name:    "hl_mempool_inclusion_late_seconds",
+		Help:    "How long after the including block's consensus timestamp the bundle first appeared in the local mempool (outcome=seen_after only). Reflects late gossip delivery or clock skew.",
+		Buckets: mempoolInclusionDelayBuckets,
+	})
+	HLMempoolTxsExpiredTotal = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "hl_mempool_txs_expired_total",
+		Help: "Mempool transactions never observed in a committed block within the retention window while block data was continuously available (dropped, rejected, or replaced).",
+	})
+	HLMempoolInclusionTracked = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "hl_mempool_inclusion_tracked",
+		Help: "Entries currently held by the inclusion tracker. state: mempool (seen, not yet included), block (included, not yet seen in mempool).",
+	}, []string{"state"})
+	HLMempoolInclusionAvailable = promauto.NewGauge(prometheus.GaugeOpts{
+		Name: "hl_mempool_inclusion_available",
+		Help: "1 when committed blocks are being read from replica_cmds recently enough for inclusion metrics to be meaningful, else 0 (e.g. replica_cmds pruned or not written).",
+	})
+)
+
+// mempoolInclusionDelayBuckets spans same-block inclusion up to a minute.
+var mempoolInclusionDelayBuckets = []float64{0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10, 30, 60}
+
 // Operator-config FAILED_LOAD tripwire. Counts files under
 // file_mod_time_tracker/ whose name ends with _FAILED_LOAD — these are
 // sidecars hl-node writes when an operator-supplied config (e.g.

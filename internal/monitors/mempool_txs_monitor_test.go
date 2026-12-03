@@ -17,6 +17,9 @@ func TestParseMempoolTxsLine(t *testing.T) {
 	if stats.timestamp.IsZero() {
 		t.Fatal("timestamp was not parsed")
 	}
+	if stats.txHash != "0xabc" {
+		t.Fatalf("txHash = %q, want 0xabc", stats.txHash)
+	}
 	if stats.signedActions != 4 {
 		t.Fatalf("signedActions = %d, want 4", stats.signedActions)
 	}

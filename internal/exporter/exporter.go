@@ -61,6 +61,7 @@ func Start(ctx context.Context, cfg config.Config) {
 	replayErrCh := make(chan error, 1)
 	mempoolErrCh := make(chan error, 1)
 	mempoolTxsErrCh := make(chan error, 1)
+	mempoolInclusionErrCh := make(chan error, 1)
 
 	logger.InfoComponent("core", "Initializing block monitor...")
 	runMonitor("block", func() { monitors.StartBlockMonitor(monitorCtx, cfg, blockErrCh) })
@@ -178,6 +179,11 @@ func Start(ctx context.Context, cfg config.Config) {
 	// split_client_blocks enabled; idles elsewhere.
 	logger.InfoComponent("mempool_txs", "Initializing mempool_txs monitor...")
 	runMonitor("mempool_txs", func() { monitors.StartMempoolTxsMonitor(monitorCtx, cfg, mempoolTxsErrCh) })
+
+	// mempool -> block inclusion correlation (coverage, inclusion delay).
+	// Needs both mempool_txs and replica_cmds; idles otherwise.
+	logger.InfoComponent("mempool_inclusion", "Initializing mempool inclusion monitor...")
+	runMonitor("mempool_inclusion", func() { monitors.StartMempoolInclusionMonitor(monitorCtx, cfg, mempoolInclusionErrCh) })
 
 	// Phase A — always-on essentials.
 	logger.InfoComponent("snapshot_status", "Initializing snapshot-status monitor...")
@@ -405,6 +411,9 @@ func Start(ctx context.Context, cfg config.Config) {
 		case err := <-mempoolTxsErrCh:
 			metrics.IncMonitorError("mempool_txs")
 			logger.ErrorComponent("mempool_txs", "mempool_txs monitor error: %v", err)
+		case err := <-mempoolInclusionErrCh:
+			metrics.IncMonitorError("mempool_inclusion")
+			logger.ErrorComponent("mempool_inclusion", "mempool_inclusion monitor error: %v", err)
 		case <-ctx.Done():
 			logger.InfoComponent("system", "Shutting down monitors...")
 			return

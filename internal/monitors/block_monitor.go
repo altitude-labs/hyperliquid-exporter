@@ -235,6 +235,7 @@ func parseBlockTimeLine(ctx context.Context, line string, stateType string) erro
 
 	// record apply duration with state type label
 	metrics.RecordApplyDurationWithLabel(applyDurationMs, stateType)
+	recordBlockLag(stateType, parsedTime, beginBlockWallTime, applyDuration)
 	metrics.MarkMonitorTick("block")
 
 	logger.DebugComponent("core", "Updated %s state metrics: height=%.0f, apply_duration=%.6f, block_time=%s UTC, begin_block_wall_time=%s",
@@ -404,4 +405,18 @@ func parseLegacyBlockTimeLine(ctx context.Context, line string) error {
 		height, applyDuration, parsedTime.Format(time.RFC3339))
 
 	return nil
+}
+
+// recordBlockLag publishes how far behind the block's consensus timestamp
+// this node started (receive lag) and finished (applied lag) applying it.
+// Lines from hl-node versions without begin_block_wall_time are skipped.
+func recordBlockLag(stateType string, blockTime time.Time, beginBlockWallTime string, applyDurationSeconds float64) {
+	beginWall, ok := parseVisorTime(beginBlockWallTime)
+	if !ok {
+		return
+	}
+	receiveLag := beginWall.Sub(blockTime).Seconds()
+	metrics.HLCoreBlockReceiveLagSeconds.WithLabelValues(stateType).Observe(receiveLag)
+	metrics.HLCoreBlockAppliedLagSeconds.WithLabelValues(stateType).Observe(receiveLag + applyDurationSeconds)
+	metrics.HLCoreBlockReceiveLagLatestSeconds.WithLabelValues(stateType).Set(receiveLag)
 }
