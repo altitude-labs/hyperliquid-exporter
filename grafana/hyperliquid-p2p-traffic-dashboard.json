@@ -31,7 +31,7 @@
     "traffic"
   ],
   "schemaVersion": 41,
-  "version": 4,
+  "version": 5,
   "refresh": "15s",
   "time": {
     "from": "now-6h",
@@ -333,6 +333,250 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
+      "description": "Historical node totals from existing metrics, available for as long as Prometheus has retained them. Child/non-validator peers: latest child_peers status list reported by hl-node. Active IPs: unique IPs with positive traffic in the latest tcp_traffic sample, across both directions. These count different populations and are not exact ESTABLISHED socket counts. Environment and Instance filters apply; Peer IP does not filter these node totals. Gauges are plotted directly, without rate() or rolling-window unique counts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Peers",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 5,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          },
+          "unit": "short",
+          "noValue": "No data",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "sortBy": "Last *",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "12.0.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "hl_p2p_non_val_peers_total{env=~\"${env:regex}\", instance=~\"${instance:regex}\"}",
+          "instant": false,
+          "legendFormat": "{{env}} {{instance}} · child/non-validator peers",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "hl_p2p_peers{env=~\"${env:regex}\", instance=~\"${instance:regex}\"}",
+          "instant": false,
+          "legendFormat": "{{env}} {{instance}} · active IPs (traffic)",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Peer counts · node-reported history",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Total TCP payload bits/s per node, summed across all peer IPs on ports 4001 and 4002. Outbound is plotted above zero, inbound below. Environment and Instance filters apply; Peer IP does not. Outbound includes retransmitted payload; headers and pure ACKs are excluded.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "TCP payload",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 5,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          },
+          "unit": "bps",
+          "noValue": "No data"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "custom.transform",
+                "value": "negative-Y"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "sortBy": "Last *",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "12.0.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "8 * sum by (env, instance) (rate(hl_p2p_tcp_bytes_total{env=~\"${env:regex}\", instance=~\"${instance:regex}\", direction=\"out\"}[$__rate_interval]))",
+          "instant": false,
+          "legendFormat": "{{env}} {{instance}} · out",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "8 * sum by (env, instance) (rate(hl_p2p_tcp_bytes_total{env=~\"${env:regex}\", instance=~\"${instance:regex}\", direction=\"in\"}[$__rate_interval]))",
+          "instant": false,
+          "legendFormat": "{{env}} {{instance}} · in",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Bandwidth by instance",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "description": "TCP payload bits/s, viewed from this node. Top 10 series at each timestamp among the selected IPs. Socket counters are sampled every 15 seconds. Check TCP collection for failed polls; rates reflect observed counter updates. Outbound includes retransmitted payload; headers and pure ACKs are excluded.",
       "fieldConfig": {
         "defaults": {
@@ -391,7 +635,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 4
+        "y": 21
       },
       "id": 5,
       "options": {
@@ -494,7 +738,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 4
+        "y": 21
       },
       "id": 6,
       "options": {
@@ -610,7 +854,7 @@
         "h": 11,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 30
       },
       "id": 7,
       "options": {
@@ -732,7 +976,7 @@
         "h": 4,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 41
       },
       "options": {
         "mode": "markdown",

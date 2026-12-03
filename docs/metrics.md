@@ -219,8 +219,18 @@ sum by (env, instance, ip) (
 ```
 
 The standalone `grafana/hyperliquid-p2p-traffic-dashboard.json` includes throughput
-curves, range volumes, a joined per-IP table and collection health. Throughput
-queries use the byte counters directly; they do not impose a fixed freshness
+curves, range volumes, a joined per-IP table and collection health. It also includes
+a **Peer counts · node-reported history** time-series panel using the existing
+`hl_p2p_non_val_peers_total` (child/non-validator peers reported by the node) and
+`hl_p2p_peers` (unique IPs with positive traffic in the latest sample) gauges.
+This panel uses the history already retained by Prometheus and needs no new
+exporter metrics. It shows whole-node totals filtered by environment/instance,
+independently of the Peer IP filter. The two gauges describe different peer
+populations; neither is an exact count of TCP sockets in `ESTABLISHED` state.
+A **Bandwidth by instance** panel plots total payload bits/s per node
+(`8 * sum by (env, instance) (rate(hl_p2p_tcp_bytes_total[...]))`), outbound above
+zero and inbound below, independently of the Peer IP filter.
+Throughput queries use the byte counters directly; they do not impose a fixed freshness
 cutoff that depends on the scrape interval. Check collection health for failed
 polls; an unsuccessful poll leaves counters at their previous values until the
 next successful dump. Configure Prometheus to scrape at approximately 15 seconds;
