@@ -206,18 +206,22 @@ func boolToFloat(b bool) float64 {
 }
 
 // StartMempoolInclusionMonitor correlates split-client mempool txs with
-// committed blocks. It needs both data/mempool_txs/hourly (split_client_blocks)
-// and replica_cmds (--replica-cmds-style); it idles when either is missing.
-// replica_cmds is tailed through a held file handle so an external prune
-// that deletes the active file does not interrupt reading.
+// committed blocks from replica_cmds (--replica-cmds-style). It idles when
+// data/mempool_txs/hourly (split_client_blocks) is missing. A missing or
+// empty replica_cmds is not fatal: the monitor keeps polling and reports
+// hl_mempool_inclusion_available=0 until blocks can be read. replica_cmds
+// is tailed through a held file handle so an external prune that deletes
+// the active file does not interrupt reading.
 func StartMempoolInclusionMonitor(ctx context.Context, cfg config.Config, errCh chan<- error) {
 	mempoolRoot := filepath.Join(cfg.NodeHome, "data", "mempool_txs", "hourly")
-	for _, dir := range []string{mempoolRoot, cfg.ReplicaDataDir} {
-		if _, err := os.Stat(dir); err != nil {
-			logger.InfoComponent("mempool_inclusion", "%s not present; monitor idle", dir)
-			<-ctx.Done()
-			return
-		}
+	if _, err := os.Stat(mempoolRoot); err != nil {
+		logger.InfoComponent("mempool_inclusion", "%s not present; monitor idle", mempoolRoot)
+		<-ctx.Done()
+		return
+	}
+	if _, err := os.Stat(cfg.ReplicaDataDir); err != nil {
+		logger.WarningComponent("mempool_inclusion",
+			"%s not present yet; waiting for hl-node to write replica_cmds (--replica-cmds-style)", cfg.ReplicaDataDir)
 	}
 
 	logger.InfoComponent("mempool_inclusion", "correlating %s with %s", mempoolRoot, cfg.ReplicaDataDir)

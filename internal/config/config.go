@@ -109,9 +109,6 @@ func LoadConfig(flags *Flags) Config {
 		nodeBinary = binaryHome + "/hl-node"
 	}
 
-	// always use default replica data dir
-	replicaDataDir := nodeHome + "/data/replica_cmds"
-
 	// always default buffer size
 	replicaBufferSize := 8 // 8MB default
 
@@ -127,7 +124,6 @@ func LoadConfig(flags *Flags) Config {
 		UseLiveState:           flags.UseLiveState,
 		LiveStateCheckInterval: 5 * time.Second,
 		EnableReplicaMetrics:   flags.EnableReplicaMetrics,
-		ReplicaDataDir:         replicaDataDir,
 		ReplicaBufferSize:      replicaBufferSize,
 		EnableValidatorRTT:     false,
 		MetricsAddr:            flags.MetricsAddr,
@@ -172,6 +168,11 @@ func LoadConfig(flags *Flags) Config {
 		if flags.EnableValidatorRTT != nil {
 			config.EnableValidatorRTT = *flags.EnableValidatorRTT
 		}
+	}
+
+	config.ReplicaDataDir = config.NodeHome + "/data/replica_cmds"
+	if flags != nil && flags.ReplicaDataDir != "" {
+		config.ReplicaDataDir = flags.ReplicaDataDir
 	}
 
 	return config
