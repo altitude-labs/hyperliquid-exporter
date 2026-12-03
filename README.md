@@ -39,8 +39,17 @@ By default, the exporter:
 - Exposes Prometheus metrics on `:8086/metrics`, liveness on `/livez`, readiness on `/readyz`
 - Looks for log files in `$HOME/hl` and binaries in `$HOME/`
 - Auto-detects optional data sources such as `data/mempool_txs/hourly/` when `split_client_blocks` is enabled
+- Correlates `data/mempool_txs` with `data/replica_cmds` when both exist, for mempool coverage and mempool-to-inclusion delay (see [Mempool Inclusion](docs/metrics.md#mempool-inclusion))
 - Uses `info` log level
 - Disables OTLP export
+
+### Latency
+
+Import [`grafana/hyperliquid-latency-dashboard.json`](grafana/hyperliquid-latency-dashboard.json)
+into Grafana for block propagation lag (consensus timestamp to local application),
+mempool coverage and mempool-to-inclusion delay. Block lag needs nothing extra.
+Mempool panels need `split_client_blocks: true` and hl-node writing `replica_cmds`
+(`--replica-cmds-style`) on the same node. Both clocks are compared, so keep NTP accurate.
 
 ### P2P client traffic
 
