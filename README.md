@@ -51,8 +51,6 @@ mempool coverage and mempool lead time before inclusion. Higher lead time means
 the node saw bundles earlier relative to the block timestamp.
 Mempool panels need `split_client_blocks: true` and hl-node writing `replica_cmds`
 (`--replica-cmds-style`) on the same node. Both clocks are compared, so keep NTP accurate.
-See [Mempool comparison across nodes](docs/metrics.md#mempool-comparison-across-nodes)
-to compare the arrival of the same bundles across two nodes.
 
 ### P2P client traffic
 

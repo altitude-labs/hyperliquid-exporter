@@ -2132,246 +2132,12 @@
       "type": "timeseries"
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "description": "Median reference first-seen time minus candidate first-seen time for the same included bundles. Positive means the candidate saw them earlier. Each point uses a five-minute window ending one minute before collection.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": true,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 8,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 4,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green"
-              }
-            ]
-          },
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 55
-      },
-      "id": 27,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "12.0.2",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "editorMode": "code",
-          "expr": "hl_mempool_compare_lead_seconds{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} and on (comparison_env, reference, candidate, instance) (time() - hl_mempool_compare_window_end_timestamp_seconds{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} < 180)",
-          "instant": false,
-          "legendFormat": "{{candidate}} vs {{reference}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Mempool Arrival Lead by Bundle",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "description": "First-arrival shares use bundles seen by both nodes, with exact ties excluded from both win counts. Paired share uses bundles with inclusion records on both nodes. Shared commit records shows how much the two captured commit sets overlap.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 8,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 4,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green"
-              }
-            ]
-          },
-          "unit": "percentunit",
-          "max": 1
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 55
-      },
-      "id": 28,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "12.0.2",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "editorMode": "code",
-          "expr": "hl_mempool_compare_candidate_first_ratio{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} and on (comparison_env, reference, candidate, instance) (time() - hl_mempool_compare_window_end_timestamp_seconds{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} < 180)",
-          "instant": false,
-          "legendFormat": "{{candidate}} vs {{reference}} candidate first",
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "editorMode": "code",
-          "expr": "hl_mempool_compare_reference_first_ratio{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} and on (comparison_env, reference, candidate, instance) (time() - hl_mempool_compare_window_end_timestamp_seconds{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} < 180)",
-          "instant": false,
-          "legendFormat": "{{candidate}} vs {{reference}} reference first",
-          "range": true,
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "editorMode": "code",
-          "expr": "hl_mempool_compare_paired_ratio{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} and on (comparison_env, reference, candidate, instance) (time() - hl_mempool_compare_window_end_timestamp_seconds{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} < 180)",
-          "instant": false,
-          "legendFormat": "{{candidate}} vs {{reference}} seen by both",
-          "range": true,
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "editorMode": "code",
-          "expr": "hl_mempool_compare_shared_commit_ratio{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} and on (comparison_env, reference, candidate, instance) (time() - hl_mempool_compare_window_end_timestamp_seconds{comparison_env=~\"$env\", reference=~\"$instance\", candidate=~\"$instance\"} < 180)",
-          "instant": false,
-          "legendFormat": "{{candidate}} vs {{reference}} shared commit records",
-          "range": true,
-          "refId": "D"
-        }
-      ],
-      "title": "Mempool Bundle Comparison Coverage",
-      "type": "timeseries"
-    },
-    {
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 63
+        "y": 55
       },
       "id": 24,
       "panels": [],
@@ -2440,7 +2206,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 64
+        "y": 56
       },
       "id": 25,
       "options": {
@@ -2539,7 +2305,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 64
+        "y": 56
       },
       "id": 26,
       "options": {
