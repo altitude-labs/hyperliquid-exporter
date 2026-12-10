@@ -51,7 +51,7 @@ func inclusionCount(outcome string) float64 {
 func newEnabledTracker(start time.Time) (*mempoolInclusionTracker, *fakeClock) {
 	clock := &fakeClock{t: start}
 	tracker := newMempoolInclusionTracker(clock.now)
-	tracker.enable()
+	tracker.enable(false)
 	clock.t = start.Add(mempoolInclusionWarmup + time.Second)
 	return tracker, clock
 }

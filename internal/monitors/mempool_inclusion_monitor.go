@@ -61,7 +61,8 @@ type mempoolInclusionTracker struct {
 	// now is the wall clock, injectable for tests.
 	now func() time.Time
 	// enabled gates all recording; set once block data can be read.
-	enabled bool
+	enabled   bool
+	logEvents bool
 	// startedAt is when tracking began, used for the warmup window.
 	startedAt time.Time
 	// mempool holds unincluded txs: hash -> mempool record timestamp.
@@ -93,10 +94,11 @@ func newMempoolInclusionTracker(now func() time.Time) *mempoolInclusionTracker {
 }
 
 // enable starts recording; observations before this call are ignored.
-func (t *mempoolInclusionTracker) enable() {
+func (t *mempoolInclusionTracker) enable(logEvents bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.enabled = true
+	t.logEvents = logEvents
 	t.startedAt = t.now()
 }
 
@@ -110,7 +112,7 @@ func (t *mempoolInclusionTracker) observeMempoolTx(hash string, seenAt time.Time
 	}
 	if pending, ok := t.blocks[hash]; ok {
 		delete(t.blocks, hash)
-		recordInclusion(seenAt, pending.blockTime)
+		t.recordInclusion(hash, seenAt, pending.blockTime)
 		return
 	}
 	if _, ok := t.mempool[hash]; ok || len(t.mempool) >= mempoolInclusionMaxEntries {
@@ -141,7 +143,7 @@ func (t *mempoolInclusionTracker) observeBlock(blockTime time.Time, hashes []str
 			continue
 		}
 		if seen {
-			recordInclusion(seenAt, blockTime)
+			t.recordInclusion(hash, seenAt, blockTime)
 			continue
 		}
 		if len(t.blocks) < mempoolInclusionMaxEntries {
@@ -169,6 +171,7 @@ func (t *mempoolInclusionTracker) sweep() {
 		if now.Sub(pending.readAt) > mempoolInclusionBlockGrace {
 			delete(t.blocks, hash)
 			metrics.HLMempoolInclusionTotal.WithLabelValues(inclusionNotSeen).Inc()
+			t.logInclusion(hash, time.Time{}, pending.blockTime)
 		}
 	}
 	for hash, seenAt := range t.mempool {
@@ -187,7 +190,8 @@ func (t *mempoolInclusionTracker) sweep() {
 }
 
 // recordInclusion classifies a matched bundle and observes its delay.
-func recordInclusion(seenAt, blockTime time.Time) {
+func (t *mempoolInclusionTracker) recordInclusion(hash string, seenAt, blockTime time.Time) {
+	t.logInclusion(hash, seenAt, blockTime)
 	delay := blockTime.Sub(seenAt).Seconds()
 	if delay >= 0 {
 		metrics.HLMempoolInclusionTotal.WithLabelValues(inclusionSeenBefore).Inc()
@@ -196,6 +200,27 @@ func recordInclusion(seenAt, blockTime time.Time) {
 	}
 	metrics.HLMempoolInclusionTotal.WithLabelValues(inclusionSeenAfter).Inc()
 	metrics.HLMempoolInclusionLateSeconds.Observe(-delay)
+}
+
+func (t *mempoolInclusionTracker) logInclusion(hash string, seenAt, blockTime time.Time) {
+	if !t.logEvents {
+		return
+	}
+	var seenAtNS int64
+	if !seenAt.IsZero() {
+		seenAtNS = seenAt.UnixNano()
+	}
+	event := struct {
+		Hash    string `json:"hash"`
+		BlockNS int64  `json:"block_ns"`
+		SeenNS  int64  `json:"seen_ns"`
+	}{Hash: hash, BlockNS: blockTime.UnixNano(), SeenNS: seenAtNS}
+	payload, err := json.Marshal(event)
+	if err != nil {
+		logger.WarningComponent("mempool_inclusion", "encode bundle inclusion: %v", err)
+		return
+	}
+	logger.InfoComponent("mempool_inclusion", "bundle_inclusion %s", payload)
 }
 
 func boolToFloat(b bool) float64 {
@@ -225,7 +250,7 @@ func StartMempoolInclusionMonitor(ctx context.Context, cfg config.Config, errCh 
 	}
 
 	logger.InfoComponent("mempool_inclusion", "correlating %s with %s", mempoolRoot, cfg.ReplicaDataDir)
-	mempoolInclusion.enable()
+	mempoolInclusion.enable(os.Getenv("MEMPOOL_INCLUSION_EVENTS") == "1")
 	tail := &replicaTail{dir: cfg.ReplicaDataDir}
 	defer tail.close()
 
